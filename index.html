@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Times Table Sprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FBFBF7;
+    --grid: #DCE7F0;
+    --ink: #22303F;
+    --ink-soft: #6B7A8A;
+    --pencil: #3D5A80;
+    --right: #2E9E5B;
+    --right-soft: #E3F4E9;
+    --wrong: #D64545;
+    --wrong-soft: #FBE9E9;
+    --marker: #F2A93B;
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    display: flex;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app {
+    width: 100%;
+    max-width: 520px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  h1, .display { font-family: 'Baloo 2', 'Nunito Sans', sans-serif; }
+
+  /* ---------- Screens ---------- */
+  .screen { display: none; flex: 1; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ---------- Home ---------- */
+  #home { justify-content: center; text-align: center; gap: 10px; }
+  #home h1 {
+    font-size: 44px; font-weight: 800; line-height: 1.05;
+    color: var(--ink);
+  }
+  #home h1 .x { color: var(--marker); }
+  #home .sub { color: var(--ink-soft); font-size: 17px; max-width: 34ch; margin: 0 auto 8px; }
+  .goal-card {
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--ink);
+    padding: 14px 18px;
+    margin: 8px auto 18px;
+    max-width: 320px;
+    font-weight: 700;
+  }
+  .goal-card .big { font-family: 'Baloo 2'; font-size: 30px; font-weight: 800; }
+  .goal-card .small { color: var(--ink-soft); font-size: 14px; font-weight: 600; }
+  .btn {
+    font-family: 'Baloo 2'; font-weight: 700; font-size: 22px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--marker);
+    color: var(--ink);
+    padding: 14px 34px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform .06s, box-shadow .06s;
+    margin: 0 auto;
+  }
+  .btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.secondary { background: #fff; font-size: 18px; padding: 10px 24px; }
+  .best { margin-top: 16px; font-size: 15px; color: var(--ink-soft); font-weight: 600; }
+  .best b { color: var(--ink); }
+
+  /* ---------- Drill ---------- */
+  #drill { gap: 12px; }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .chip {
+    background: #fff; border: 2px solid var(--ink); border-radius: 12px;
+    padding: 6px 14px; text-align: center; min-width: 92px;
+  }
+  .chip .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+  .chip .value { font-family: 'Baloo 2'; font-size: 26px; font-weight: 800; line-height: 1.1; }
+  #timer.low .value { color: var(--wrong); }
+  #scoreChip .value { color: var(--right); }
+  .track {
+    height: 14px; background: #fff; border: 2px solid var(--ink); border-radius: 99px;
+    position: relative; overflow: hidden;
+  }
+  .track .fill {
+    position: absolute; inset: 0; width: 0%;
+    background: var(--right);
+    border-radius: 99px;
+    transition: width .25s ease;
+  }
+  .track .goal-mark {
+    position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink);
+    left: 100%;
+  }
+
+  .card {
+    flex: 1;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px;
+    padding: 12px;
+    min-height: 170px;
+    transition: background-color .12s, border-color .12s;
+  }
+  .card.flash-right { background: var(--right-soft); border-color: var(--right); }
+  .card.flash-wrong { background: var(--wrong-soft); border-color: var(--wrong); }
+  .equation {
+    font-family: 'Baloo 2'; font-weight: 800;
+    font-size: clamp(56px, 16vw, 84px);
+    line-height: 1;
+    letter-spacing: .02em;
+  }
+  .equation .op { color: var(--marker); padding: 0 6px; }
+  .answer-box {
+    font-family: 'Baloo 2'; font-weight: 800;
+    font-size: clamp(40px, 12vw, 60px);
+    min-width: 120px; min-height: 74px;
+    text-align: center;
+    border-bottom: 4px dashed var(--pencil);
+    color: var(--pencil);
+    line-height: 74px;
+  }
+  .answer-box.empty::after { content: "?"; color: var(--grid); }
+  .reveal {
+    font-size: 18px; font-weight: 700; color: var(--wrong);
+    min-height: 24px;
+  }
+  .reveal.right { color: var(--right); }
+
+  /* ---------- Keypad ---------- */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .key {
+    font-family: 'Baloo 2'; font-weight: 700; font-size: 28px;
+    background: #fff; color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 12px;
+    padding: 12px 0;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink);
+    transition: transform .05s, box-shadow .05s;
+  }
+  .key:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+  .key.back { background: var(--wrong-soft); font-size: 22px; }
+
+  /* ---------- Results ---------- */
+  #results { justify-content: center; text-align: center; gap: 14px; }
+  #results h1 { font-size: 34px; font-weight: 800; }
+  .score-big {
+    font-family: 'Baloo 2'; font-weight: 800; font-size: 84px; line-height: 1;
+    color: var(--right);
+  }
+  .score-big.miss { color: var(--marker); }
+  .verdict { font-size: 18px; font-weight: 700; }
+  .stats-row { display: flex; justify-content: center; gap: 12px; }
+  .missed-list {
+    background: #fff; border: 2px solid var(--ink); border-radius: var(--radius);
+    padding: 12px 16px; text-align: left; max-height: 180px; overflow-y: auto;
+  }
+  .missed-list h2 { font-family: 'Baloo 2'; font-size: 16px; margin-bottom: 8px; }
+  .missed-list .fact {
+    display: inline-block;
+    font-family: 'Baloo 2'; font-weight: 700; font-size: 17px;
+    background: var(--wrong-soft); color: var(--wrong);
+    border-radius: 8px; padding: 3px 10px; margin: 3px 4px 3px 0;
+  }
+  .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <h1>Times Table<br><span class="x">×</span> Sprint</h1>
+    <p class="sub">Answer as many as you can before the clock runs out. Missed facts come back until you own them.</p>
+    <div class="goal-card">
+      <div class="big">50 correct</div>
+      <div class="small">in 3 minutes &middot; tables 0–9</div>
+    </div>
+    <button class="btn" id="startBtn">Start sprint</button>
+    <div class="best" id="bestLine" hidden>Best so far: <b id="bestScore"></b> correct</div>
+  </section>
+
+  <!-- DRILL -->
+  <section id="drill" class="screen">
+    <div class="hud">
+      <div class="chip" id="timer"><div class="label">Time</div><div class="value" id="timeVal">3:00</div></div>
+      <div class="chip" id="scoreChip"><div class="label">Correct</div><div class="value" id="scoreVal">0</div></div>
+      <div class="chip"><div class="label">Missed</div><div class="value" id="missVal">0</div></div>
+    </div>
+    <div class="track"><div class="fill" id="progressFill"></div><div class="goal-mark"></div></div>
+
+    <div class="card" id="card">
+      <div class="equation"><span id="factA">7</span><span class="op">×</span><span id="factB">8</span></div>
+      <div class="answer-box empty" id="answerBox"></div>
+      <div class="reveal" id="reveal"></div>
+    </div>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key back" data-k="back">⌫</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key back" data-k="end" style="font-size:15px">End</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen">
+    <h1 id="resultTitle">Time!</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="stats-row">
+      <div class="chip"><div class="label">Missed</div><div class="value" id="finalMissed">0</div></div>
+      <div class="chip"><div class="label">Accuracy</div><div class="value" id="finalAcc">–</div></div>
+      <div class="chip"><div class="label">Best</div><div class="value" id="finalBest">0</div></div>
+    </div>
+    <div class="missed-list" id="missedList" hidden>
+      <h2>Facts to review</h2>
+      <div id="missedFacts"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="againBtn">Go again</button>
+      <button class="btn secondary" id="homeBtn">Home</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Config ---------- */
+  const DURATION = 180;          // seconds
+  const GOAL = 50;
+  const MISS_WEIGHT = 5;         // weight added on a miss
+  const WEIGHT_DECAY = 2;        // weight removed per later correct answer
+  const WRONG_PAUSE = 1000;      // ms showing correct answer after a miss
+  const RIGHT_PAUSE = 120;       // ms flash on a correct answer
+
+  /* ---------- Storage (works on GitHub Pages, degrades in sandboxed previews) ---------- */
+  const store = {
+    get(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+      catch { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* preview mode */ }
+    }
+  };
+
+  /* ---------- Fact pool with persistent weights ---------- */
+  // weights[a*10+b] = extra weight from past misses (0 = neutral)
+  let weights = store.get('tts-weights', {});
+  let best = store.get('tts-best', 0);
+
+  function factKey(a, b) { return a * 10 + b; }
+
+  function pickFact(lastKey) {
+    const pool = [];
+    let total = 0;
+    for (let a = 0; a <= 9; a++) {
+      for (let b = 0; b <= 9; b++) {
+        const key = factKey(a, b);
+        if (key === lastKey) continue;
+        const w = 1 + (weights[key] || 0);
+        pool.push({ a, b, key, w });
+        total += w;
+      }
+    }
+    let r = Math.random() * total;
+    for (const f of pool) {
+      r -= f.w;
+      if (r <= 0) return f;
+    }
+    return pool[pool.length - 1];
+  }
+
+  /* ---------- Elements ---------- */
+  const $ = id => document.getElementById(id);
+  const screens = { home: $('home'), drill: $('drill'), results: $('results') };
+  function show(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  /* ---------- Session state ---------- */
+  let current = null;
+  let typed = '';
+  let score = 0;
+  let missed = 0;
+  let missedFacts = [];
+  let timeLeft = DURATION;
+  let ticker = null;
+  let locked = false;   // input frozen during wrong-answer reveal
+  let running = false;
+
+  function fmtTime(s) {
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function renderHome() {
+    if (best > 0) {
+      $('bestLine').hidden = false;
+      $('bestScore').textContent = best;
+    }
+  }
+
+  function nextQuestion() {
+    current = pickFact(current ? current.key : -1);
+    typed = '';
+    $('factA').textContent = current.a;
+    $('factB').textContent = current.b;
+    $('reveal').textContent = '';
+    updateAnswerBox();
+  }
+
+  function updateAnswerBox() {
+    const box = $('answerBox');
+    box.textContent = typed;
+    box.classList.toggle('empty', typed === '');
+  }
+
+  function updateHud() {
+    $('scoreVal').textContent = score;
+    $('missVal').textContent = missed;
+    $('timeVal').textContent = fmtTime(timeLeft);
+    $('timer').classList.toggle('low', timeLeft <= 30);
+    $('progressFill').style.width = Math.min(100, (score / GOAL) * 100) + '%';
+  }
+
+  function flash(cls, ms) {
+    const card = $('card');
+    card.classList.add(cls);
+    setTimeout(() => card.classList.remove(cls), ms);
+  }
+
+  function handleDigit(d) {
+    if (!running || locked) return;
+    if (typed.length >= 2) return;
+    typed += d;
+    updateAnswerBox();
+    check();
+  }
+
+  function handleBack() {
+    if (!running || locked) return;
+    typed = typed.slice(0, -1);
+    updateAnswerBox();
+  }
+
+  function check() {
+    const answer = current.a * current.b;
+    const answerStr = String(answer);
+    if (typed === answerStr) {
+      score++;
+      // decay this fact's miss-weight
+      const k = current.key;
+      if (weights[k]) {
+        weights[k] = Math.max(0, weights[k] - WEIGHT_DECAY);
+        if (weights[k] === 0) delete weights[k];
+      }
+      flash('flash-right', RIGHT_PAUSE);
+      updateHud();
+      nextQuestion();
+    } else if (typed.length >= answerStr.length) {
+      missed++;
+      const k = current.key;
+      weights[k] = (weights[k] || 0) + MISS_WEIGHT;
+      missedFacts.push(`${current.a} × ${current.b} = ${answer}`);
+      locked = true;
+      $('reveal').textContent = `${current.a} × ${current.b} = ${answer}`;
+      flash('flash-wrong', WRONG_PAUSE);
+      updateHud();
+      setTimeout(() => { locked = false; nextQuestion(); }, WRONG_PAUSE);
+    }
+    // otherwise: partial input on a two-digit answer — keep waiting
+  }
+
+  function startSession() {
+    score = 0; missed = 0; missedFacts = []; timeLeft = DURATION;
+    locked = false; running = true; current = null;
+    show('drill');
+    updateHud();
+    nextQuestion();
+    ticker = setInterval(() => {
+      timeLeft--;
+      updateHud();
+      if (timeLeft <= 0) endSession();
+    }, 1000);
+  }
+
+  function endSession() {
+    running = false;
+    clearInterval(ticker);
+    store.set('tts-weights', weights);
+    if (score > best) { best = score; store.set('tts-best', best); }
+
+    const hitGoal = score >= GOAL;
+    $('resultTitle').textContent = hitGoal ? 'Goal smashed! 🏆' : "Time!";
+    const fs = $('finalScore');
+    fs.textContent = score;
+    fs.classList.toggle('miss', !hitGoal);
+    $('verdict').textContent = hitGoal
+      ? `${score} correct — that's ${score - GOAL} past the goal.`
+      : `${score} correct — ${GOAL - score} to go. Keep sprinting.`;
+    $('finalMissed').textContent = missed;
+    const attempts = score + missed;
+    $('finalAcc').textContent = attempts ? Math.round((score / attempts) * 100) + '%' : '–';
+    $('finalBest').textContent = best;
+
+    const uniqueMissed = [...new Set(missedFacts)];
+    $('missedList').hidden = uniqueMissed.length === 0;
+    $('missedFacts').innerHTML = uniqueMissed
+      .map(f => `<span class="fact">${f}</span>`).join('');
+
+    show('results');
+  }
+
+  /* ---------- Wiring ---------- */
+  $('startBtn').addEventListener('click', startSession);
+  $('againBtn').addEventListener('click', startSession);
+  $('homeBtn').addEventListener('click', () => { renderHome(); show('home'); });
+
+  $('keypad').addEventListener('click', e => {
+    const k = e.target.closest('.key')?.dataset.k;
+    if (!k) return;
+    if (k === 'back') handleBack();
+    else if (k === 'end') endSession();
+    else handleDigit(k);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!screens.drill.classList.contains('active')) return;
+    if (e.key >= '0' && e.key <= '9') handleDigit(e.key);
+    else if (e.key === 'Backspace') handleBack();
+  });
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
